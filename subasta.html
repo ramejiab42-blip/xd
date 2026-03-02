@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction Master - Final Live Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;700&display=swap');
+
+        :root {
+            --tiktok-pink: #ff0050;
+            --tiktok-cyan: #00f2ea;
+            --gold: #ffd700;
+            --bg-dark: #0a0a0a;
+        }
+
+        body {
+            background-color: transparent;
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            margin: 0;
+            display: flex;
+            gap: 25px;
+            padding: 25px;
+            overflow: hidden;
+        }
+
+        /* OVERLAY PÚBLICO (Lo que captura el OBS/TikTok Studio) */
+        .overlay-public {
+            width: 420px;
+            height: 500px;
+            background: rgba(10, 10, 10, 0.95);
+            border: 4px solid #1a1a1a;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .header-public {
+            background: linear-gradient(90deg, var(--tiktok-pink), var(--tiktok-cyan));
+            padding: 15px;
+            text-align: center;
+            font-family: 'Bebas Neue', cursive;
+            font-size: 36px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+            border-radius: 24px 24px 0 0;
+        }
+
+        /* BANNER DE TIEMPO LINEAL */
+        .status-banner {
+            width: 100%;
+            background: #151515;
+            color: white;
+            text-align: center;
+            font-weight: 700;
+            font-size: 24px;
+            padding: 10px 0;
+            font-family: 'Bebas Neue', sans-serif;
+            border-bottom: 2px solid #222;
+            transition: all 0.5s ease;
+        }
+
+        .phase-normal { color: var(--tiktok-cyan); }
+        
+        .phase-snipe { 
+            background: var(--tiktok-pink); 
+            color: white;
+            animation: pulse-red 0.8s infinite alternate;
+        }
+
+        @keyframes pulse-red {
+            from { background: #ff0050; box-shadow: 0 0 10px #ff0050; }
+            to { background: #c2003d; box-shadow: 0 0 20px #ff0050; }
+        }
+
+        /* RANKING */
+        .ranking-area {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .user-card {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 14px 20px;
+            border-radius: 16px;
+            border-left: 6px solid #333;
+            transform: translateX(0);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .user-card.top-1 { 
+            border-left-color: var(--gold); 
+            background: rgba(255,215,0,0.1); 
+            transform: scale(1.05);
+            margin-bottom: 5px;
+        }
+        
+        .user-card.top-1 .coins-val { color: var(--gold); font-size: 30px; }
+        .user-card.top-1 .rank-pos { color: var(--gold); }
+
+        .rank-pos { width: 45px; font-weight: 800; color: #888; font-size: 22px; }
+        .name-txt { flex: 1; font-weight: 700; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .coins-val { font-weight: 800; color: var(--tiktok-cyan); font-family: 'Bebas Neue'; font-size: 26px; }
+
+        /* PANEL ADMIN */
+        .admin-panel {
+            width: 380px;
+            background: #111;
+            border-radius: 24px;
+            padding: 25px;
+            border: 1px solid #222;
+            height: fit-content;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .timer-display {
+            font-size: 60px;
+            font-family: 'Bebas Neue';
+            text-align: center;
+            margin: 20px 0;
+            background: #000;
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #333;
+            line-height: 1;
+        }
+
+        .input-group { margin-bottom: 18px; }
+        label { display: block; font-size: 11px; color: #666; margin-bottom: 6px; font-weight: bold; text-transform: uppercase; }
+        input {
+            width: 100%;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 18px;
+            border-radius: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 16px;
+            border: none;
+            transition: 0.3s;
+        }
+        .btn-start { background: #00f2ea; color: #000; box-shadow: 0 4px 15px rgba(0,242,234,0.3); }
+        .btn-stop { background: #ff0050; color: white; }
+
+        .connection-box {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px dashed #333;
+        }
+
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: #444; margin-right: 8px; }
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAY PÚBLICO -->
+    <div class="overlay-public">
+        <div class="header-public">SUBASTA EN VIVO</div>
+        
+        <div id="status-banner" class="status-banner phase-normal">
+            ESPERANDO INICIO...
+        </div>
+        
+        <div id="ranking-list" class="ranking-area">
+            <div class="h-full flex flex-col items-center justify-center opacity-30 text-center">
+                <svg class="w-16 h-16 mb-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a7 7 0 00-7 7v1h12v-1a7 7 0 00-7-7z"></path></svg>
+                <p class="text-lg">Ranking vacío</p>
+                <p class="text-sm">¡Dona para aparecer aquí!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL DE CONTROL -->
+    <div class="admin-panel">
+        <h2 class="text-xl font-bold text-white flex justify-between items-center mb-4">
+            CONTROL PANEL
+            <span class="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-1 rounded">V1.2 LIVE</span>
+        </h2>
+
+        <div id="admin-clock" class="timer-display text-zinc-700">00:00</div>
+
+        <div class="input-group">
+            <label>Duración Subasta (Segundos)</label>
+            <input type="number" id="cfg-duration" value="120" placeholder="Ej: 60">
+        </div>
+
+        <div class="input-group">
+            <label>Snipe Delay Extra (Segundos)</label>
+            <input type="number" id="cfg-snipe" value="20" placeholder="Ej: 15">
+        </div>
+
+        <button id="btn-toggle" class="btn-main btn-start" onclick="startAuction()">INICIAR LIVE</button>
+
+        <div class="connection-box">
+            <label>TikTok Username</label>
+            <input type="text" id="tiktok-user" placeholder="@tu_usuario" class="mb-3">
+            <div class="flex items-center mb-4">
+                <div id="conn-status" class="status-dot"></div>
+                <span id="status-text" class="text-xs text-zinc-500 font-bold uppercase">Desconectado</span>
+            </div>
+            <button onclick="mockConnect()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white py-3 rounded-lg text-xs font-black uppercase transition">Conectar API</button>
+        </div>
+
+        <div class="mt-8">
+            <p class="text-[10px] text-zinc-600 mb-2 font-bold uppercase tracking-widest">Test Simulation</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="handleGift('Gamer_Pro', 150)" class="bg-zinc-900 border border-zinc-800 py-2 rounded text-[10px] hover:bg-zinc-800">SIMULAR +150</button>
+                <button onclick="handleGift('Dona_Rey', 500)" class="bg-zinc-900 border border-zinc-800 py-2 rounded text-[10px] hover:bg-zinc-800">SIMULAR +500</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mainTime = 0;
+        let snipeTime = 0;
+        let isSnipePhase = false;
+        let timerInterval = null;
+        let isRunning = false;
+        let leaderboard = {}; // Objeto para guardar {nombre: total_monedas}
+
+        function startAuction() {
+            if (isRunning) {
+                if(confirm("¿Seguro que quieres reiniciar todo el ranking y tiempo?")) {
+                    location.reload();
+                }
+                return;
+            }
+
+            const dVal = parseInt(document.getElementById('cfg-duration').value);
+            const sVal = parseInt(document.getElementById('cfg-snipe').value);
+            
+            if (isNaN(dVal) || dVal <= 0) return;
+
+            mainTime = dVal;
+            snipeTime = sVal || 0;
+            isRunning = true;
+            isSnipePhase = false;
+            
+            document.getElementById('btn-toggle').innerText = "DETENER / REINICIAR";
+            document.getElementById('btn-toggle').className = "btn-main btn-stop";
+            
+            // Iniciar ciclo de 1 segundo
+            timerInterval = setInterval(tick, 1000);
+            updateVisuals();
+        }
+
+        function tick() {
+            if (!isSnipePhase) {
+                // FASE 1: Tiempo Normal
+                if (mainTime > 0) {
+                    mainTime--;
+                } else {
+                    // Transición automática a Snipe
+                    isSnipePhase = true;
+                    if (snipeTime <= 0) {
+                        endEverything();
+                    }
+                }
+            } else {
+                // FASE 2: Snipe Delay
+                if (snipeTime > 0) {
+                    snipeTime--;
+                } else {
+                    endEverything();
+                }
+            }
+            updateVisuals();
+        }
+
+        function endEverything() {
+            clearInterval(timerInterval);
+            isRunning = false;
+        }
+
+        function updateVisuals() {
+            const banner = document.getElementById('status-banner');
+            const clock = document.getElementById('admin-clock');
+
+            if (!isSnipePhase) {
+                // Estilo Normal
+                banner.innerText = `TIEMPO RESTANTE: ${mainTime}s`;
+                banner.className = "status-banner phase-normal";
+                clock.innerText = formatTime(mainTime);
+                clock.className = "timer-display text-cyan-400";
+            } else {
+                // Estilo Snipe
+                if (isRunning) {
+                    banner.innerText = `¡SNIPE DELAY ACTIVO!: ${snipeTime}s`;
+                    banner.className = "status-banner phase-snipe";
+                    clock.innerText = formatTime(snipeTime);
+                    clock.className = "timer-display text-red-500";
+                } else {
+                    banner.innerText = "¡SUBASTA FINALIZADA!";
+                    banner.className = "status-banner";
+                    banner.style.background = "#000";
+                    clock.innerText = "00:00";
+                    clock.className = "timer-display text-zinc-600";
+                }
+            }
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Esta es la función crítica: Maneja los datos de los usuarios
+        function handleGift(username, coins) {
+            // Solo procesar si la subasta está en marcha
+            if (!isRunning) return;
+
+            // 1. Guardar/Sumar monedas al usuario (Soporta múltiples donaciones del mismo user)
+            if (leaderboard[username]) {
+                leaderboard[username] += coins;
+            } else {
+                leaderboard[username] = coins;
+            }
+
+            // 2. IMPORTANTE: No tocamos el tiempo aquí (No resetea)
+            
+            // 3. Renderizar el ranking actualizado
+            renderRanking();
+        }
+
+        function renderRanking() {
+            const listContainer = document.getElementById('ranking-list');
+            
+            // Convertir objeto a Array y Ordenar de mayor a menor
+            const sortedData = Object.entries(leaderboard)
+                .map(([name, amount]) => ({ name, amount }))
+                .sort((a, b) => b.amount - a.amount)
+                .slice(0, 6); // Top 6 para que quepa bien
+
+            if (sortedData.length === 0) return;
+
+            listContainer.innerHTML = ""; // Limpiar visual actual
+
+            sortedData.forEach((user, index) => {
+                const card = document.createElement('div');
+                card.className = `user-card ${index === 0 ? 'top-1' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="rank-pos">#${index + 1}</div>
+                    <div class="name-txt">${user.name}</div>
+                    <div class="coins-val">${user.amount.toLocaleString()}</div>
+                `;
+                
+                listContainer.appendChild(card);
+            });
+        }
+
+        // Simulación de conexión
+        function mockConnect() {
+            const btn = event.target;
+            const dot = document.getElementById('conn-status');
+            const txt = document.getElementById('status-text');
+            
+            btn.innerText = "CONECTANDO...";
+            setTimeout(() => {
+                dot.style.background = "#2ecc71";
+                dot.style.boxShadow = "0 0 10px #2ecc71";
+                txt.innerText = "CONECTADO A API";
+                txt.className = "text-xs text-green-500 font-bold uppercase";
+                btn.innerText = "API CONECTADA ✓";
+                btn.disabled = true;
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
